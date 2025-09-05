@@ -1,0 +1,127 @@
+#!/bin/bash
+
+echo -n "Introduceti numarul de studenti(cel putin 2 studenti): " #afiseaza mesajul, aici se introduce numarul de inregistrari
+read nr #se citeste valoarea introdusa si se stocheaza in variabila nr
+
+while [ $nr -lt 2 ]
+do
+echo "Nu sunt suficienti studenti. Trebuie sa fie cel putin 2."
+echo -n "Introduceti numarul de studenti(cel putin 2 studenti): " #afiseaza mesajul, aici se introduce numarul de inregistrari
+read nr #se citeste valoarea introdusa si se stocheaza in variabila nr
+done
+
+echo -n "Introduceti numarul de probleme lucrate la disciplina ATP: " #afiseaza mesajul
+read -a nrprob #se pune numarul de probleme facute de fiecare student in vectorul nrprob si se citesc valorile
+echo -n "Introduceti nota fiecarui student la disciplina ATP: " #afiseaza mesajul
+read -a nota #se pune nota fiecarui student in vectorul nota si se citesc valorile
+
+while [ ${#nrprob[@]} -lt $nr ] && [ ${#nota[@]} -lt $nr ] #cat timp nu sunt suficiente date introduse se repeta secventa de mai jos
+do
+echo "Nu ati introdus date pentru toti cei $nr studenti. Va rugam sa o faceti." #afiseaza mesajul
+echo -n "Introduceti numarul de probleme lucrate la disciplina ATP: " #afiseaza mesajul
+read -a nrprob #se pune numarul de probleme facute de fiecare student in vectorul nrprob si se citesc valorile
+echo -n "Introduceti nota fiecarui student la disciplina ATP: " #afiseaza mesajul
+read -a nota #se pune nota fiecarui student in vectorul nota si se citesc valorile
+done
+
+for i in ${!nrprob[@]} #pentru i in nrprob se afiseaza numarul de probleme lucrate si nota obtinuta de fiecare student
+do
+nrcurent=$(( $i + 1 )) #aici se mai adauga 1 la i ca nu inceapa sa afiseze de la i=0
+echo "Studentul $nrcurent a lucrat ${nrprob[$i]} probleme si a obtinut nota ${nota[$i]} la disciplina ATP."
+done
+
+sumprod=0 #se initializeaza variabila sumprod cu 0
+sumx=0 #se initializeaza variabila sumx cu 0
+sumy=0 #se initializeaza variabila sumy cu 0
+sumxx=0 #se initializeaza variabila sumxx cu 0
+sumyy=0 #se initializeaza variabila sumyy cu 0
+
+
+for x in ${!nrprob[@]}
+do
+inm=$(( ${nrprob[$x]} * ${nota[$x]} )) #se face produsul intre cei 2 vectori
+sumprod=$(( $sumprod + $inm )) #in sumprod se calculeaza suma produselor obtinute
+sumx=$(( $sumx + ${nrprob[$x]} )) #se calculeaza suma primului vector
+sumy=$(( $sumy + ${nota[$x]} )) #se calculeaza suma celui de-al doilea vector
+xx=$(( ${nrprob[$x]} * ${nrprob[$x]} )) #se calculeaza patratele fiecarui element din primul vector
+yy=$(( ${nota[$x]} * ${nota[$x]} )) #se calculeaza patratele fiecarui element din al doilea vector
+sumxx=$(( $sumxx + $xx )) #suma patratelor pentru primul vector
+sumyy=$(( $sumyy + $yy )) #suma patratelor din al doilea vector
+done
+
+sumpatx=$(( $sumx * $sumx )) #patratul sumei elementelor primului vector
+sumpaty=$(( $sumy * $sumy )) #patratul sumei elementelor celui de-al doilea vector
+
+prod=$(( $sumx * $sumy )) #se calculeaza produsul sumelor vectorilor
+sus=$(( $nr * $sumprod )) #se calculeaza produsul dintre n si suma produselor obtinute mai sus in for
+k=$(( $sus - $prod )) #partea de sus a fractiei
+jos1=$(( $nr * $sumxx - $sumpatx )) #se face primul produs de jos din fractie
+jos2=$(( $nr * $sumyy - $sumpaty )) #se face al doilea produs de jos din fractie
+jos=$(( $jos1 * $jos2 )) #produsul final de jos
+sq=$(echo "scale=2; sqrt($jos)" | bc) #se face radical din produsul de mai sus; scale=2 face sa fie doar 2 zecimale
+r=$(echo "scale=2; $k / $sq" | bc) #se calculeaza coeficientul pearson
+echo -n "Coeficientul Pearson este "
+printf "%.2f%s\n" $r "." #folosim printf pentru ca ne lasa sa formatam mai bine
+
+medx=$(echo "scale=2; $sumx / $nr" | bc) #se face media primului vector
+medy=$(echo "scale=2; $sumy / $nr" | bc) #se face media la al doilea vector
+
+suma=0 #se initializeaza suma cu 0
+
+for j in ${!nrprob[@]}
+do
+d=$(echo "scale=2; ${nrprob[$j]} - $medx" | bc)
+h=$(echo "scale=2; ${nota[$j]} - $medy" | bc)
+l=$(echo "scale=2; $d * $h" | bc)
+suma=$(echo "scale=2; $suma + $l" | bc)
+done
+
+n=$(( $nr - 1 )) #asta e n-1
+
+if [ $nr -gt 30 ]
+then
+cov=$(echo "scale=2; $suma / $nr" | bc) #se calculeaza covarianta pentru populatie
+echo -n "Covarianta este "
+printf "%.2f%s\n" $cov "."
+else
+cov=$(echo "scale=2; $suma / $n" | bc) #se calculeaza covarianta pentru esantion
+echo -n "Covarianta este "
+printf "%.2f%s\n" $cov "."
+fi
+
+if [ 1 -eq "$(echo "$cov > 0" | bc)" ]
+then
+echo "Covarianta este mai mare decat 0, de unde rezulta o legatura directa intre numarul de probleme lucrate si nota obtinuta."
+elif [ 1 -eq "$(echo "$cov < 0" | bc)" ]
+then
+echo "Covarianta este mai mica decat 0, de unde rezulta o legatura indirecta intre numarul de probleme lucrate si nota obtinuta."
+fi
+
+if [ 0 -eq "$(echo "$r > 0" | bc)" ]
+then
+echo "Coeficientul Pearson este negativ, deci legatura dintre numarul de probleme lucrate si nota obtinuta este indirecta."
+r=$(echo "scale=2; 0 - $r" | bc) #se face practic modul din r daca e mai mic de 0
+else
+echo "Coeficientul Pearson este pozitiv, deci legatura dintre numarul de probleme lucrate si nota obtinuta este directa."
+fi
+
+if [ 1 -eq "$(echo "$r > 0.95" | bc)" ] #expresia din ghilimele returneaza 1 daca e adv deci verificand daca e egala cu 1, verificam daca e adevarat
+then
+echo "Legatura dintre numarul de probleme lucrate si nota obtinuta este foarte puternica."
+elif [ 1 -eq "$(echo "$r < 0.95" | bc)" ] && [ 1 -eq "$(echo "$r > 0.75" | bc)" ]
+then
+echo "Legatura dintre numarul de probleme lucrate si nota obtinuta este puternica."
+elif [ 1 -eq "$(echo "$r > 0.75" | bc)" ] && [ 1 -eq "$(echo "$r > 0.5" | bc)" ]
+then
+echo "Legatura dintre numarul de probleme lucrate si nota obtinuta este de intensitate medie."
+elif [ 1 -eq "$(echo "$r < 0.5" | bc)" ] && [ 1 -eq "$(echo "$r > 0.2" | bc)" ]
+then
+echo "Legatura dintre numarul de probleme lucrate si nota obtinuta este slaba."
+elif [ 1 -eq "$(echo "$r < 0.2" | bc)" ]
+then
+echo "Legatura dintre numarul de probleme lucrate si nota obtinuta este foarte slaba."
+elif [ $r -eq 0 ]
+then
+echo "Legatura dintre numarul de probleme lucrate si nota obtinuta nu exista."
+fi
+
